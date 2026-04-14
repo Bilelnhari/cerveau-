@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aires Corticales — NEU-202</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: #0d1117;
+    color: #e6edf3;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    background: #161b22;
+    border-bottom: 1px solid #30363d;
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  header h1 { font-size: 1.3rem; font-weight: 600; }
+  header span { font-size: 0.85rem; color: #7d8590; }
+
+  .main {
+    display: flex;
+    flex: 1;
+    gap: 0;
+    overflow: hidden;
+  }
+
+  /* ─── LEFT: BRAIN PANEL ─── */
+  .brain-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    position: relative;
+    min-width: 0;
+  }
+
+  .view-toggle {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .view-toggle button {
+    background: #21262d;
+    border: 1px solid #30363d;
+    color: #e6edf3;
+    padding: 6px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    transition: all 0.2s;
+  }
+  .view-toggle button.active {
+    background: #1f6feb;
+    border-color: #1f6feb;
+    color: #fff;
+  }
+
+  .brain-container {
+    position: relative;
+    width: 100%;
+    max-width: 680px;
+  }
+
+  .brain-container svg {
+    width: 100%;
+    height: auto;
+    filter: drop-shadow(0 8px 32px rgba(0,0,0,0.5));
+  }
+
+  .brain-area {
+    cursor: pointer;
+    opacity: 0.82;
+    transition: opacity 0.15s, filter 0.15s;
+  }
+  .brain-area:hover {
+    opacity: 1;
+    filter: brightness(1.25);
+  }
+  .brain-area.active {
+    opacity: 1;
+    filter: brightness(1.35) drop-shadow(0 0 8px rgba(255,255,255,0.3));
+  }
+
+  .area-label {
+    pointer-events: none;
+    font-size: 9px;
+    font-weight: 700;
+    fill: rgba(255,255,255,0.95);
+    text-anchor: middle;
+    dominant-baseline: middle;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+  }
+
+  /* ─── RIGHT: DETAIL PANEL ─── */
+  .detail-panel {
+    width: 360px;
+    min-width: 340px;
+    background: #161b22;
+    border-left: 1px solid #30363d;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .detail-header {
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid #30363d;
+    background: #0d1117;
+  }
+
+  .detail-header .placeholder {
+    color: #7d8590;
+    font-size: 0.9rem;
+    text-align: center;
+    padding: 20px 0;
+  }
+
+  .area-title {
+    display: none;
+  }
+  .area-title .aire-id {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #7d8590;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 4px;
+  }
+  .area-title h2 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    line-height: 1.3;
+    margin-bottom: 6px;
+  }
+  .area-title .lobe-badge {
+    display: inline-block;
+    font-size: 0.72rem;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-weight: 500;
+    margin-bottom: 2px;
+  }
+
+  .detail-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 24px;
+  }
+  .detail-body::-webkit-scrollbar { width: 4px; }
+  .detail-body::-webkit-scrollbar-track { background: transparent; }
+  .detail-body::-webkit-scrollbar-thumb { background: #30363d; border-radius: 2px; }
+
+  .info-block {
+    margin-bottom: 20px;
+  }
+  .info-block h3 {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #7d8590;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .info-block h3::before {
+    content: '';
+    display: inline-block;
+    width: 3px;
+    height: 14px;
+    border-radius: 2px;
+  }
+  .info-block.role h3::before { background: #3fb950; }
+  .info-block.lesion h3::before { background: #f85149; }
+  .info-block.localisation h3::before { background: #58a6ff; }
+
+  .info-block p {
+    font-size: 0.88rem;
+    line-height: 1.65;
+    color: #c9d1d9;
+  }
+  .info-block ul {
+    list-style: none;
+    padding: 0;
+  }
+  .info-block ul li {
+    font-size: 0.87rem;
+    color: #c9d1d9;
+    line-height: 1.6;
+    padding: 3px 0 3px 16px;
+    position: relative;
+  }
+  .info-block ul li::before {
+    content: '→';
+    position: absolute;
+    left: 0;
+    color: #7d8590;
+    font-size: 0.75rem;
+  }
+
+  .detail-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    padding: 32px;
+    text-align: center;
+  }
+  .detail-empty svg { opacity: 0.2; margin-bottom: 16px; }
+  .detail-empty p { color: #7d8590; font-size: 0.9rem; line-height: 1.6; }
+
+  /* ─── LEGEND ─── */
+  .legend {
+    padding: 12px 24px;
+    border-top: 1px solid #30363d;
+    background: #0d1117;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.72rem;
+    color: #7d8590;
+    cursor: pointer;
+    padding: 3px 6px;
+    border-radius: 4px;
+    transition: background 0.15s;
+  }
+  .legend-item:hover { background: #21262d; }
+  .legend-dot {
+    width: 10px; height: 10px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+
+  /* Colors */
+  :root {
+    --c-moteur:     #e85c3a;
+    --c-sensoriel:  #3a9fd5;
+    --c-visuel:     #9370db;
+    --c-auditif:    #f0a500;
+    --c-langage:    #3fb950;
+    --c-prefrontal: #58a6ff;
+    --c-olfactif:   #ec6c8a;
+    --c-gustatif:   #ff7b54;
+    --c-parietal:   #20c997;
+    --c-limbique:   #a78bfa;
+  }
+
+  @media (max-width: 860px) {
+    .main { flex-direction: column; }
+    .detail-panel { width: 100%; min-width: unset; border-left: none; border-top: 1px solid #30363d; max-height: 380px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Aires Corticales — Carte Interactive</h1>
+    <span>UE NEU-202 · Neuroanatomie fonctionnelle · Semestre 4</span>
+  </div>
+</header>
+
+<div class="main">
+
+  <!-- ═══════════════ BRAIN SVG ═══════════════ -->
+  <div class="brain-panel">
+    <div class="brain-container">
+      <svg viewBox="0 0 700 500" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <filter id="glow">
+            <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+            <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+
+        <!-- Brain outline (lateral left view) -->
+        <!-- Main cerebral cortex silhouette -->
+        <ellipse cx="330" cy="220" rx="230" ry="185" fill="#1a2030" stroke="#2d3748" stroke-width="2"/>
+
+        <!-- Brain stem + cerebellum -->
+        <path d="M 480 340 Q 540 370 530 430 Q 520 460 490 455 Q 460 450 450 420 Q 440 390 460 360 Z"
+              fill="#1a2030" stroke="#2d3748" stroke-width="1.5"/>
+        <!-- Cerebellum -->
+        <ellipse cx="540" cy="390" rx="75" ry="55" fill="#151d2a" stroke="#2d3748" stroke-width="1.5"/>
+        <!-- Cerebellum lines -->
+        <path d="M 480 375 Q 510 370 540 375 Q 570 380 605 375" stroke="#2d3748" stroke-width="1" fill="none"/>
+        <path d="M 475 388 Q 508 382 540 387 Q 572 392 612 387" stroke="#2d3748" stroke-width="1" fill="none"/>
+        <path d="M 478 400 Q 510 395 540 400 Q 572 405 608 400" stroke="#2d3748" stroke-width="1" fill="none"/>
+        <path d="M 484 413 Q 512 408 540 413 Q 568 418 600 413" stroke="#2d3748" stroke-width="1" fill="none"/>
+
+        <!-- Gyri / sulci texture (decorative) -->
+        <path d="M 150 200 Q 180 150 240 160 Q 270 130 320 145" stroke="#243044" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M 140 250 Q 160 210 210 215 Q 240 200 280 205" stroke="#243044" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <path d="M 155 300 Q 180 270 240 265" stroke="#243044" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <path d="M 300 120 Q 350 100 400 115 Q 420 105 450 120" stroke="#243044" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M 360 155 Q 400 140 440 150" stroke="#243044" stroke-width="2" fill="none" stroke-linecap="round"/>
+
+        <!-- Central sulcus (sillon central) — major landmark -->
+        <path d="M 340 95 Q 355 160 350 220 Q 345 260 360 310"
+              stroke="#4a5568" stroke-width="3" fill="none" stroke-linecap="round"
+              stroke-dasharray="0"/>
+
+        <!-- Lateral sulcus (sillon latéral / Sylvius) -->
+        <path d="M 175 285 Q 250 265 340 270 Q 400 268 440 255"
+              stroke="#4a5568" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+
+        <!-- Parieto-occipital sulcus -->
+        <path d="M 455 130 Q 475 185 470 230"
+              stroke="#4a5568" stroke-width="2" fill="none" stroke-linecap="round"/>
+
+        <!-- ══════════════════════════════════════ -->
+        <!--        CORTICAL AREAS                 -->
+        <!-- ══════════════════════════════════════ -->
+
+        <!-- AIRE 4 — Cortex moteur primaire (gyrus précentral) -->
+        <path class="brain-area" data-id="aire4"
+              d="M 340 105 Q 360 110 370 130 Q 375 160 372 200 Q 370 230 368 260 Q 360 270 350 268 Q 345 265 342 255 Q 338 220 340 180 Q 340 140 338 110 Z"
+              fill="var(--c-moteur)" onclick="showArea('aire4')"/>
+        <text class="area-label" x="358" y="185">4</text>
+
+        <!-- AIRE 6 — Cortex prémoteur + AMS -->
+        <path class="brain-area" data-id="aire6"
+              d="M 268 100 Q 310 90 340 105 Q 338 110 340 180 Q 340 220 338 255 Q 330 260 315 258 Q 295 252 285 235 Q 270 200 268 160 Q 265 130 268 100 Z"
+              fill="#c94a28" onclick="showArea('aire6')"/>
+        <text class="area-label" x="302" y="175">6</text>
+
+        <!-- AIRE 8 — Aire oculomotrice frontale -->
+        <path class="brain-area" data-id="aire8"
+              d="M 215 115 Q 255 95 268 100 Q 265 130 268 160 Q 270 200 285 235 Q 295 252 315 258 Q 295 268 270 265 Q 255 255 245 235 Q 225 200 218 165 Q 212 140 215 115 Z"
+              fill="#b84020" onclick="showArea('aire8')"/>
+        <text class="area-label" x="248" y="185">8</text>
+
+        <!-- CORTEX PREFRONTAL (fonctions exécutives) -->
+        <path class="brain-area" data-id="prefrontal"
+              d="M 130 200 Q 140 150 160 120 Q 185 95 215 115 Q 212 140 218 165 Q 225 200 245 235 Q 255 255 270 265 Q 255 278 235 285 Q 215 290 200 288 Q 175 280 160 265 Q 140 245 132 225 Z"
+              fill="var(--c-prefrontal)" onclick="showArea('prefrontal')"/>
+        <text class="area-label" x="190" y="215">PF</text>
+
+        <!-- AIRE 44/45 — BROCA -->
+        <path class="brain-area" data-id="broca"
+              d="M 175 285 Q 200 288 215 290 Q 235 285 255 278 Q 270 265 270 265 Q 270 278 268 295 Q 262 315 248 325 Q 230 332 210 325 Q 190 315 180 300 Z"
+              fill="var(--c-langage)" onclick="showArea('broca')"/>
+        <text class="area-label" x="225" y="305">44/45</text>
+
+        <!-- AIRE 1,2,3 — Cortex somato-sensoriel primaire -->
+        <path class="brain-area" data-id="aire123"
+              d="M 368 105 Q 390 105 415 118 Q 430 130 432 160 Q 430 200 428 240 Q 425 260 418 270 Q 408 275 395 270 Q 375 262 370 250 Q 368 230 370 200 Q 370 160 372 130 Z"
+              fill="var(--c-sensoriel)" onclick="showArea('aire123')"/>
+        <text class="area-label" x="397" y="190">1.2.3</text>
+
+        <!-- AIRE 5,7 — Cortex somato-sensoriel plurimodal -->
+        <path class="brain-area" data-id="aire57"
+              d="M 415 118 Q 448 130 465 150 Q 475 170 475 200 Q 472 230 465 250 Q 455 268 440 272 Q 428 272 418 270 Q 425 260 428 240 Q 430 200 432 160 Z"
+              fill="var(--c-parietal)" onclick="showArea('aire57')"/>
+        <text class="area-label" x="447" y="200">5/7</text>
+
+        <!-- GYRUS ANGULAIRE (39) + SUPRAMARGINAL (40) -->
+        <path class="brain-area" data-id="aires3940"
+              d="M 430 272 Q 450 275 465 280 Q 478 288 480 305 Q 478 325 465 335 Q 450 342 432 338 Q 418 330 410 315 Q 405 300 408 285 Z"
+              fill="#0e9e6e" onclick="showArea('aires3940')"/>
+        <text class="area-label" x="443" y="308">39/40</text>
+
+        <!-- AIRE 17 — Cortex visuel primaire (V1) -->
+        <path class="brain-area" data-id="aire17"
+              d="M 465 150 Q 495 145 520 155 Q 545 168 555 195 Q 558 215 550 235 Q 540 252 520 258 Q 500 260 480 255 Q 468 245 465 230 Q 462 210 465 190 Z"
+              fill="var(--c-visuel)" onclick="showArea('aire17')"/>
+        <text class="area-label" x="510" y="203">17</text>
+
+        <!-- AIRE 18,19 — Cortex visuel secondaire -->
+        <path class="brain-area" data-id="aire1819"
+              d="M 465 250 Q 480 255 500 260 Q 520 258 540 252 Q 558 244 555 235 Q 565 250 565 270 Q 562 300 545 318 Q 525 332 505 330 Q 483 326 468 312 Q 455 298 453 280 Q 452 265 460 255 Z"
+              fill="#7a55c4" onclick="showArea('aire1819')"/>
+        <text class="area-label" x="508" y="293">18/19</text>
+
+        <!-- AIRE 41,42 — Cortex auditif primaire -->
+        <path class="brain-area" data-id="aire4142"
+              d="M 295 270 Q 325 268 355 270 Q 368 270 370 270 Q 370 285 368 298 Q 362 318 348 328 Q 330 338 310 332 Q 290 322 283 305 Q 278 288 285 275 Z"
+              fill="var(--c-auditif)" onclick="showArea('aire4142')"/>
+        <text class="area-label" x="328" y="302">41/42</text>
+
+        <!-- AIRE 22 — Wernicke -->
+        <path class="brain-area" data-id="wernicke"
+              d="M 348 328 Q 368 330 390 332 Q 408 332 415 338 Q 420 352 415 365 Q 405 378 385 380 Q 362 380 345 365 Q 330 350 335 335 Z"
+              fill="#c78f00" onclick="showArea('wernicke')"/>
+        <text class="area-label" x="378" y="355">22</text>
+
+        <!-- AIRE 28 — Cortex olfactif (piriforme) -->
+        <path class="brain-area" data-id="aire28"
+              d="M 215 325 Q 230 332 248 332 Q 260 335 268 348 Q 272 360 265 372 Q 255 382 238 382 Q 220 380 210 368 Q 200 355 205 340 Z"
+              fill="var(--c-olfactif)" onclick="showArea('aire28')"/>
+        <text class="area-label" x="237" y="355">28</text>
+
+        <!-- INSULA / AIRE 43 — Gustatif (shown as separate region) -->
+        <path class="brain-area" data-id="insula"
+              d="M 280 278 Q 295 270 320 270 Q 330 272 340 270 Q 340 285 335 300 Q 325 315 308 318 Q 292 318 284 305 Q 278 292 280 278 Z"
+              fill="var(--c-gustatif)" onclick="showArea('insula')"/>
+        <text class="area-label" x="310" y="295">43</text>
+
+        <!-- AMYGDALE / SYSTÈME LIMBIQUE -->
+        <path class="brain-area" data-id="amygdale"
+              d="M 178 338 Q 195 330 210 332 Q 220 335 225 348 Q 225 362 215 370 Q 200 378 185 372 Q 172 362 172 348 Z"
+              fill="var(--c-limbique)" onclick="showArea('amygdale')"/>
+        <text class="area-label" x="197" y="355">Amy</text>
+
+        <!-- HIPPOCAMPE -->
+        <path class="brain-area" data-id="hippocampe"
+              d="M 240 385 Q 268 385 295 385 Q 310 385 320 392 Q 325 400 320 412 Q 310 422 290 422 Q 265 422 248 412 Q 232 402 235 393 Z"
+              fill="#8b6bc4" onclick="showArea('hippocampe')"/>
+        <text class="area-label" x="279" y="405">Hipp</text>
+
+        <!-- HYPOTHALAMUS -->
+        <path class="brain-area" data-id="hypothalamus"
+              d="M 345 370 Q 365 368 382 375 Q 392 382 390 395 Q 385 408 368 412 Q 350 414 338 405 Q 328 395 333 382 Z"
+              fill="#e8a045" onclick="showArea('hypothalamus')"/>
+        <text class="area-label" x="362" y="392">Hyp</text>
+
+        <!-- NOYAU ACCUMBENS / CIRCUIT RÉCOMPENSE -->
+        <path class="brain-area" data-id="recompense"
+              d="M 265 380 Q 282 382 298 388 Q 305 395 302 405 Q 296 416 280 418 Q 262 416 255 407 Q 248 397 252 388 Z"
+              fill="#6f42c1" onclick="showArea('recompense')"/>
+        <text class="area-label" x="277" y="401">NAcc</text>
+
+        <!-- Sulcus labels -->
+        <text style="font-size:8px; fill:#4a5568; font-style:italic; pointer-events:none" x="345" y="90">Sillon central</text>
+        <text style="font-size:7px; fill:#4a5568; font-style:italic; pointer-events:none; writing-mode:tb" x="482" y="145">S. pariéto-occ.</text>
+
+        <!-- Lobe labels -->
+        <text style="font-size:11px; fill:#2d4a6a; font-weight:700; pointer-events:none" x="215" y="145">FRONTAL</text>
+        <text style="font-size:11px; fill:#1e3a5f; font-weight:700; pointer-events:none" x="405" y="145">PARIÉTAL</text>
+        <text style="font-size:11px; fill:#3d2470; font-weight:700; pointer-events:none" x="490" y="175">OCCIPITAL</text>
+        <text style="font-size:11px; fill:#5a3e00; font-weight:700; pointer-events:none" x="280" y="245">TEMPORAL</text>
+
+        <!-- Brain stem label -->
+        <text style="font-size:9px; fill:#4a5568; pointer-events:none" x="485" y="365">Tronc</text>
+        <text style="font-size:9px; fill:#4a5568; pointer-events:none" x="532" y="395">Cervelet</text>
+
+      </svg>
+    </div>
+
+    <!-- LEGEND -->
+    <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; justify-content:center; max-width:680px;">
+      <div class="legend-item" onclick="showArea('aire4')"><div class="legend-dot" style="background:var(--c-moteur)"></div>Moteur</div>
+      <div class="legend-item" onclick="showArea('aire6')"><div class="legend-dot" style="background:#c94a28"></div>Prémoteur</div>
+      <div class="legend-item" onclick="showArea('aire8')"><div class="legend-dot" style="background:#b84020"></div>Oculomoteur</div>
+      <div class="legend-item" onclick="showArea('prefrontal')"><div class="legend-dot" style="background:var(--c-prefrontal)"></div>Préfrontal</div>
+      <div class="legend-item" onclick="showArea('broca')"><div class="legend-dot" style="background:var(--c-langage)"></div>Broca</div>
+      <div class="legend-item" onclick="showArea('aire123')"><div class="legend-dot" style="background:var(--c-sensoriel)"></div>Somesthésie 1ère</div>
+      <div class="legend-item" onclick="showArea('aire57')"><div class="legend-dot" style="background:var(--c-parietal)"></div>Somesthésie 2e</div>
+      <div class="legend-item" onclick="showArea('aires3940')"><div class="legend-dot" style="background:#0e9e6e"></div>Gyri angul./supramarg.</div>
+      <div class="legend-item" onclick="showArea('aire17')"><div class="legend-dot" style="background:var(--c-visuel)"></div>Visuel 1er (V1)</div>
+      <div class="legend-item" onclick="showArea('aire1819')"><div class="legend-dot" style="background:#7a55c4"></div>Visuel 2e</div>
+      <div class="legend-item" onclick="showArea('aire4142')"><div class="legend-dot" style="background:var(--c-auditif)"></div>Auditif 1er</div>
+      <div class="legend-item" onclick="showArea('wernicke')"><div class="legend-dot" style="background:#c78f00"></div>Wernicke</div>
+      <div class="legend-item" onclick="showArea('insula')"><div class="legend-dot" style="background:var(--c-gustatif)"></div>Insula (gustatif)</div>
+      <div class="legend-item" onclick="showArea('aire28')"><div class="legend-dot" style="background:var(--c-olfactif)"></div>Olfactif</div>
+      <div class="legend-item" onclick="showArea('amygdale')"><div class="legend-dot" style="background:var(--c-limbique)"></div>Amygdale</div>
+      <div class="legend-item" onclick="showArea('hippocampe')"><div class="legend-dot" style="background:#8b6bc4"></div>Hippocampe</div>
+      <div class="legend-item" onclick="showArea('hypothalamus')"><div class="legend-dot" style="background:#e8a045"></div>Hypothalamus</div>
+      <div class="legend-item" onclick="showArea('recompense')"><div class="legend-dot" style="background:#6f42c1"></div>Circuit récompense</div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ DETAIL PANEL ═══════════════ -->
+  <div class="detail-panel">
+    <div class="detail-header" id="detail-header">
+      <div class="placeholder">← Cliquez sur une aire pour voir le détail</div>
+    </div>
+
+    <div class="detail-body" id="detail-body">
+      <div class="detail-empty">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2z"/>
+          <path d="M12 8v4M12 16h.01"/>
+        </svg>
+        <p>Sélectionnez une aire corticale sur le schéma pour afficher son nom, son rôle fonctionnel et les conséquences d'une lésion.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const AREAS = {
+  aire4: {
+    id: 'Aire de Brodmann n°4',
+    nom: 'Cortex Moteur Primaire',
+    lobe: 'Lobe Frontal',
+    lobeColor: 'rgba(232,92,58,0.2)',
+    lobeText: '#e85c3a',
+    localisation: 'Gyrus précentral (en avant du sillon central), lobe frontal.',
+    role: [
+      'Origine du faisceau pyramidal (voie cortico-spinale) — motricité volontaire.',
+      'Organisation somatotopique : chaque partie du corps est représentée proportionnellement à la précision des mouvements nécessaires (homoncule moteur).',
+      'Neurones à l\'origine des motoneurones spinaux qui contractent les muscles squelettiques.',
+      'La voie est croisée : l\'hémisphère gauche contrôle le côté droit du corps et inversement.',
+      'Plasticité des représentations fonctionnelles : les cartes ne sont pas figées (ex. musiciens).'
+    ],
+    lesion: [
+      'Paralysie totale (suppression de la fonction motrice volontaire) du côté controlatéral.',
+      'Hémiparésie ou hémiplégie (selon l\'étendue de la lésion).',
+      'Hypertonie spastique (spasticité) du côté atteint.',
+      'Reflexes ostéotendineux exagérés (ROT vifs).',
+      'Signe de Babinski (extension du gros orteil à la stimulation plantaire).'
+    ]
+  },
+
+  aire6: {
+    id: 'Aire de Brodmann n°6',
+    nom: 'Cortex Prémoteur & Aire Motrice Supplémentaire',
+    lobe: 'Lobe Frontal',
+    lobeColor: 'rgba(201,74,40,0.2)',
+    lobeText: '#c94a28',
+    localisation: 'Lobe frontal, en avant du cortex moteur primaire. Composé de l\'AMS (face médiale) et du CPM (cortex prémoteur latéral).',
+    role: [
+      'Planification et anticipation des mouvements volontaires (les neurones s\'activent avant le début d\'un mouvement).',
+      'Organisation des séquences d\'activation musculaire pour des gestes complexes.',
+      'Rôle dans l\'apprentissage moteur et la coordination inter-membres.',
+      'Les neurones miroir siègent en partie ici : ils décodent les intentions motrices d\'autrui.',
+      'Prépare le système moteur à agir avant que le cortex moteur primaire n\'exécute le geste.'
+    ],
+    lesion: [
+      'Ne supprime pas totalement la motricité, mais provoque des dysfonctionnements.',
+      'Difficulté à planifier et séquencer les gestes (apraxie idéomotrice).',
+      'Mouvements désorganisés, maladroits ou lents.',
+      'Comportements d\'imitation involontaire (échopraxie) ou dépendance à l\'environnement.'
+    ]
+  },
+
+  aire8: {
+    id: 'Aire de Brodmann n°8',
+    nom: 'Aire Oculomotrice Frontale (FEF)',
+    lobe: 'Lobe Frontal',
+    lobeColor: 'rgba(184,64,32,0.2)',
+    lobeText: '#b84020',
+    localisation: 'Lobe frontal, en avant de l\'aire prémotrice (gyrus frontal moyen).',
+    role: [
+      'Contrôle volontaire des mouvements oculaires (saccades oculaires orientées vers une cible).',
+      'Reçoit les informations visuelle prioritaires et ordonne aux yeux de se déplacer.',
+      'Permet l\'exploration visuelle de l\'environnement.',
+      'La fovéa centrale de la rétine nécessite des mouvements continus pour maintenir un champ net.',
+      'Utilisé dans l\'eye-tracking : analyse du point de fixation et des saccades lors de la lecture.'
+    ],
+    lesion: [
+      'Déviation conjuguée des yeux du côté de la lésion (vers le côté lésé).',
+      'Difficulté à initier les saccades oculaires volontaires contro-latérales.',
+      'Trouble de l\'exploration visuelle.'
+    ]
+  },
+
+  prefrontal: {
+    id: 'Cortex Préfrontal',
+    nom: 'Cortex Préfrontal — Fonctions Exécutives',
+    lobe: 'Lobe Frontal (partie antérieure)',
+    lobeColor: 'rgba(88,166,255,0.15)',
+    lobeText: '#58a6ff',
+    localisation: 'Partie la plus antérieure du lobe frontal. La plus développée chez l\'Homme par rapport aux autres mammifères. Uniquement associative plurimodale.',
+    role: [
+      'Fonctions exécutives : planification des actions dans le temps, prise de décision, raisonnement.',
+      'Inhibition des comportements inappropriés (régulation sociale).',
+      'Mémoire de travail et attention soutenue.',
+      'Intégration plurimodale sensorielle (représentation mentale avec couleur, odeur, forme…).',
+      'Régulation émotionnelle via le contrôle de l\'amygdale (module les pulsions émotionnelles).',
+      'Personnalité et comportement social.',
+      'Conscience et représentation de soi.',
+      'Le lobe frontal est le dernier à se développer : il termine sa maturation à la fin de l\'adolescence.'
+    ],
+    lesion: [
+      'Cas Phineas Gage : changements émotionnels radicaux, perte de contrôle émotionnel, comportements antisociaux, violence, impulsivité.',
+      'Comportements d\'imitation (échopraxie) : imitation involontaire des gestes d\'autrui.',
+      'Comportements d\'utilisation : saisir automatiquement des objets sans but (ex : attrape un stylo sans raison).',
+      'Hyporégulation émotionnelle (lésion dorsale) : indifférence affective, apathie.',
+      'Hyperactivité émotionnelle (lésion ventrale) : impulsivité, manque d\'empathie.',
+      'Perte de la capacité d\'anticipation, de planification et de prise de décision.',
+      'Difficultés dans les relations sociales et professionnelles.'
+    ]
+  },
+
+  broca: {
+    id: 'Aires 44/45 de Brodmann',
+    nom: 'Aire de Broca — Production du Langage',
+    lobe: 'Lobe Frontal',
+    lobeColor: 'rgba(63,185,80,0.15)',
+    lobeText: '#3fb950',
+    localisation: 'Gyrus frontal inférieur de l\'hémisphère gauche (dominant). Pars triangularis (45) et pars opercularis (44).',
+    role: [
+      'Production du langage oral : formulation des phrases, grammaire, articulation des mots.',
+      'Codage phonologique : transformation de la pensée en structure linguistique sonore.',
+      'Reliée à l\'aire de Wernicke par le faisceau arqué (fibres d\'association).',
+      'Également impliquée dans le langage chanté et la modulation de la voix.',
+      'Paul Broca (1861) : premier à démontrer la localisation des fonctions cérébrales.'
+    ],
+    lesion: [
+      'Aphasie de Broca (aphasie non fluente) :',
+      'Parole lente, laborieuse, agrammatique et dysartrique.',
+      'Phrases courtes, télégraphiques (les mots grammaticaux sont omis).',
+      'La compréhension du langage reste généralement préservée.',
+      'Le patient est conscient de son trouble (frustration).',
+      'Exemples : "vouloir... manger... pain" au lieu de "je voudrais manger du pain".'
+    ]
+  },
+
+  aire123: {
+    id: 'Aires 1, 2 et 3 de Brodmann',
+    nom: 'Cortex Somato-Sensoriel Primaire (S1)',
+    lobe: 'Lobe Pariétal',
+    lobeColor: 'rgba(58,159,213,0.15)',
+    lobeText: '#3a9fd5',
+    localisation: 'Gyrus post-central (en arrière du sillon central), lobe pariétal. Divisé en 4 sous-régions : 3a, 3b, 1, 2.',
+    role: [
+      'Réception et traitement des informations tactiles provenant de la périphérie (peau, muscles).',
+      'Traite : toucher fin, toucher global, pression (baresthésie), vibration (pallesthésie), température, chatouillement.',
+      'Organisation somatotopique : chaque partie du corps est représentée proportionnellement à sa sensibilité (homoncule sensitif).',
+      'Les mains et lèvres occupent de très grandes zones (petits champs récepteurs = haute sensibilité).',
+      'Perception haptique (tactilo-kinesthésique) : évaluation des formes en 3D, texture, poids, pression.',
+      'La carte somatique est modulée par l\'expérience (musiciens, aveugles lecteurs braille).',
+      'Croisé : le cortex gauche reçoit les infos du côté droit du corps.'
+    ],
+    lesion: [
+      'Suppression de la sensibilité (anesthésie) du côté controlatéral.',
+      'Perte du toucher fin, de la discrimination spatiale tactile.',
+      'Incapacité à détecter les variations de pression ou de texture.'
+    ]
+  },
+
+  aire57: {
+    id: 'Aires 5 et 7 de Brodmann',
+    nom: 'Cortex Somato-Sensoriel Plurimodal (S2)',
+    lobe: 'Lobe Pariétal Postérieur',
+    lobeColor: 'rgba(32,201,151,0.15)',
+    lobeText: '#20c997',
+    localisation: 'Lobe pariétal postérieur. L\'aire 7 reçoit également des informations visuelles — région plurimodale.',
+    role: [
+      'Intégration des informations somatosensorielles et visuelles.',
+      'Perception de l\'espace péri-personnel et allo-centré.',
+      'Construction d\'une représentation mentale du corps dans l\'espace.',
+      'L\'aire 7 associe les données tactiles et visuelles pour guider les mouvements.'
+    ],
+    lesion: [
+      'Syndrome pariétal postérieur :',
+      'Ataxie optique : la personne oriente mal sa main par rapport à une cible visible (pas de trouble visuel ni moteur isolé, trouble associatif).',
+      'Astéréognosie : incapacité à reconnaître un objet par le toucher (ressent sans comprendre).',
+      'Apraxie de construction : incapacité à dessiner ou construire un objet en 3D dans l\'espace.',
+      'Syndrome d\'héminégligence visuo-spatiale : ignore totalement l\'hémispace gauche (côté droit de la lésion). Pas de trouble visuel ou moteur, mais les informations gauches ne sont plus intégrées. Les patients ne sont pas conscients de leur déficit.'
+    ]
+  },
+
+  aires3940: {
+    id: 'Aires 39 et 40 de Brodmann',
+    nom: 'Gyrus Angulaire & Gyrus Supramarginal',
+    lobe: 'Lobe Pariétal Inférieur',
+    lobeColor: 'rgba(14,158,110,0.15)',
+    lobeText: '#0e9e6e',
+    localisation: 'Lobe pariétal inférieur, à la jonction des cortex pariétal, temporal et occipital. Hémisphère gauche dominant.',
+    role: [
+      'Gyrus angulaire (39) : transformation des symboles écrits en sons — essentiel pour la lecture. Région VWFA (Visual Word Form Area) pour la reconnaissance des mots écrits.',
+      'Gyrus supramarginal (40) : conversion des sons en représentations linguistiques (phonologie).',
+      'Ces régions sont des relais clés du circuit du langage entre Wernicke et Broca.',
+      'Travaux de Norman Geschwind : intégration du langage écrit, oral et de la mémoire sémantique.'
+    ],
+    lesion: [
+      'Alexie (40) : difficulté à lire, les lettres ne peuvent plus être converties en sons.',
+      'Trouble de la phonologie (39) : difficulté à associer sons et représentations linguistiques.',
+      'Aphasie de conduction : répétition impossible malgré une production et compréhension relativement préservées.',
+      'Acalculie : difficulté à effectuer des calculs arithmétiques.'
+    ]
+  },
+
+  aire17: {
+    id: 'Aire 17 de Brodmann (V1)',
+    nom: 'Cortex Visuel Primaire',
+    lobe: 'Lobe Occipital',
+    lobeColor: 'rgba(147,112,219,0.15)',
+    lobeText: '#9370db',
+    localisation: 'Pointe occipitale, en arrière du sillon pariéto-occipital. Aussi appelé V1. C\'est le cortex le plus profondément replié.',
+    role: [
+      'Reçoit les informations de la rétine (relayées via le corps genouillé latéral du thalamus) pour construire l\'image visuelle.',
+      'Organisation en colonnes de dominance oculaire : colonnes alternées pour l\'œil droit et l\'œil gauche.',
+      'Travaux de Hubel & Wiesel : détection des orientations de traits, des contrastes.',
+      'Reçoit et encode le champ visuel controlatéral (hémichamp droit → cortex gauche).',
+      'La vision représente le sens dominant chez l\'Homme (très large surface corticale dédiée).'
+    ],
+    lesion: [
+      'Cécité corticale : perte totale de la vision (scotome ou cécité complète selon l\'étendue).',
+      'Scotome : zone aveugle dans le champ visuel, peut être localisé (hémianopsie, quadranopsie).',
+      'Hémianopsie homonyme : perte d\'un hémichamp visuel entier dans les deux yeux.'
+    ]
+  },
+
+  aire1819: {
+    id: 'Aires 18 et 19 de Brodmann (V2–V5)',
+    nom: 'Cortex Visuel Secondaire & Associatif',
+    lobe: 'Lobe Occipital & Temporo-Pariétal',
+    lobeColor: 'rgba(122,85,196,0.15)',
+    lobeText: '#7a55c4',
+    localisation: 'Lobe occipital autour de V1, s\'étend vers le lobe temporal et pariétal. Comprend plusieurs sous-régions fonctionnelles (V2, V3, V4, V5/MT).',
+    role: [
+      'Traitement des propriétés visuelles : certaines régions pour le mouvement, d\'autres pour la couleur, la forme.',
+      'Voie du "Où" (dorsale, dorsal stream) : relie le cortex occipital au cortex pariétal → localisation spatiale des objets.',
+      'Voie du "Quoi" (ventrale, ventral stream) : relie le cortex occipital au cortex temporal → reconnaissance et identification des objets.',
+      'V5/MT : aire spécialisée dans la perception du mouvement visuel.',
+      'Intégration des propriétés visuelles séparément traitées pour reconstituer une perception cohérente.'
+    ],
+    lesion: [
+      'Akinétopsie (lésion de V5) : perte de la perception du mouvement. Le monde apparaît comme une succession d\'images fixes (vision stroboscopique). Le patient ne voit pas les objets en mouvement, mais uniquement leurs positions successives.',
+      'Achromatopsie cérébrale : perte de la perception des couleurs (vision en niveaux de gris).',
+      'Agnosie visuelle : difficulté à reconnaître les objets, à les nommer ou à les utiliser malgré une vision préservée.',
+      'Prosopagnosie : incapacité à reconnaître les visages familiers.'
+    ]
+  },
+
+  aire4142: {
+    id: 'Aires 41 et 42 de Brodmann',
+    nom: 'Cortex Auditif Primaire',
+    lobe: 'Lobe Temporal',
+    lobeColor: 'rgba(240,165,0,0.15)',
+    lobeText: '#f0a500',
+    localisation: 'Gyrus temporal supérieur (gyrus de Heschl), lobe temporal. Les informations auditives proviennent de la cochlée via le thalamus (corps genouillé médial).',
+    role: [
+      'Réception et analyse primaire des sons (fréquences, intensité, timbre).',
+      'Organisation tonotopique : différentes fréquences sonores sont traitées dans des colonnes distinctes.',
+      'Distingue le son du langage des autres sons environnementaux.',
+      'Aire 42 : cortex auditif associatif unimodal, prolonge le traitement vers l\'analyse du son.',
+      'Connexion avec l\'aire 22 (Wernicke) pour la compréhension du sens des mots.'
+    ],
+    lesion: [
+      'Surdité corticale : perte de la perception auditive malgré une cochlée et un nerf auditif intacts.',
+      'Agnosie auditive : incapacité à identifier des sons non verbaux (voix, musique, bruits familiers).',
+      'Si atteinte bilatérale : surdité corticale complète.'
+    ]
+  },
+
+  wernicke: {
+    id: 'Aire 22 de Brodmann',
+    nom: 'Aire de Wernicke — Compréhension du Langage',
+    lobe: 'Lobe Temporal Supérieur',
+    lobeColor: 'rgba(199,143,0,0.15)',
+    lobeText: '#c78f00',
+    localisation: 'Gyrus temporal supérieur, partie postérieure, hémisphère gauche (dominant). Reliée à l\'aire de Broca par le faisceau arqué.',
+    role: [
+      'Compréhension du langage oral (décoder le sens des mots entendus).',
+      'Traitement sémantique et lexical des mots.',
+      'Mise en sens des sons du langage et analyse de la structure linguistique.',
+      'Reliée à l\'aire de Broca (production) par le faisceau arqué (faisceaux d\'association).',
+      'Carl Wernicke (1874) : description clinique de cette aire à partir de cas de lésions.'
+    ],
+    lesion: [
+      'Aphasie de Wernicke (aphasie fluente) :',
+      'Parole fluide, débitée à rythme normal mais incompréhensible pour l\'entourage.',
+      'Production de jargon : mots inventés (néologismes), paraphasies (substitution de mots).',
+      'Profonde difficulté à comprendre le langage oral ou écrit.',
+      'Le patient n\'est souvent pas conscient de son trouble.',
+      'Exemple : "Le bateau avait les choses et puis il allait partout avec le soleil du chat".'
+    ]
+  },
+
+  insula: {
+    id: 'Aire 43 / Lobe de l\'Insula',
+    nom: 'Cortex Insulaire — Gustatif & Viscéral',
+    lobe: 'Insula (5e lobe, caché)',
+    lobeColor: 'rgba(255,123,84,0.15)',
+    lobeText: '#ff7b54',
+    localisation: 'Lobe de l\'insula, caché par les lobes frontal, pariétal et temporal (dans la vallée sylvienne). Visible uniquement en coupe coronale.',
+    role: [
+      'Cortex gustatif primaire : reçoit les informations des papilles gustatives (via le thalamus).',
+      'Détection des saveurs (sucré, salé, acide, amer, umami).',
+      'Cortex plurimodal : s\'active aussi par les odeurs → interaction olfacto-gustative (voie rétronasale).',
+      'Impliqué dans la conscience intéroceptive (état interne du corps : douleur viscérale, faim, nausée).',
+      'Rôle dans les émotions viscérales (dégoût, empathie).',
+      'Impliqué dans le comportement alimentaire en interaction avec l\'hypothalamus.'
+    ],
+    lesion: [
+      'Agueusie : perte du sens du goût.',
+      'Diminution de la perception du dégoût.',
+      'Troubles de la conscience intéroceptive (mauvaise perception des signaux internes du corps).',
+      'Implication dans l\'aphasie (lésion antérieure de l\'insula).',
+      'Lié aux troubles de l\'alimentation et aux addictions.'
+    ]
+  },
+
+  aire28: {
+    id: 'Aire 28 de Brodmann',
+    nom: 'Cortex Olfactif Primaire (Piriforme)',
+    lobe: 'Lobe Temporal Médian',
+    lobeColor: 'rgba(236,108,138,0.15)',
+    lobeText: '#ec6c8a',
+    localisation: 'Lobe temporal médian (cortex piriforme / uncus). Seul cortex sensoriel primaire qui ne passe pas par le thalamus — projection directe depuis le bulbe olfactif.',
+    role: [
+      'Cortex olfactif primaire : traitement des odeurs perçues via les récepteurs olfactifs du nez.',
+      'Le seul cortex sensoriel qui reçoit les informations sans relais thalamique (voie directe).',
+      'Cortex paléocortex (3 couches, non néocortex) : c\'est l\'un des plus anciens phylogénétiquement.',
+      'Connexion directe avec l\'amygdale et l\'hippocampe → lien fort avec les émotions et la mémoire olfactive.',
+      'L\'odorat est le sens de l\'alerte par excellence (réaction rapide sans filtre thalamique).'
+    ],
+    lesion: [
+      'Anosmie : perte totale de l\'odorat (incapacité à percevoir les odeurs).',
+      'Parosmie : distorsion de la perception des odeurs.',
+      'Phantosmie : perception d\'odeurs inexistantes (hallucinations olfactives).',
+      'Perte partielle ou totale des nuances du goût (interaction olfacto-gustative).'
+    ]
+  },
+
+  amygdale: {
+    id: 'Amygdale Cérébrale (Corps amygdaloïde)',
+    nom: 'Amygdale — Traitement des Émotions',
+    lobe: 'Système Limbique / Lobe Temporal Médian',
+    lobeColor: 'rgba(167,139,250,0.15)',
+    lobeText: '#a78bfa',
+    localisation: 'Lobe temporal médian, juste en avant de l\'hippocampe. Structure sous-corticale faisant partie du système limbique.',
+    role: [
+      'Structure clé du traitement des émotions, notamment la peur et le dégoût (émotions de survie).',
+      'Reconnaissance des expressions faciales émotionnelles.',
+      'Déclenchement des réponses émotionnelles comportementales et viscérales (via l\'hypothalamus).',
+      'Consolidation de la mémoire émotionnelle (on retient mieux ce qui est émotionnellement chargé).',
+      'Fonctionne en équilibre avec le cortex préfrontal (régulation des émotions).',
+      'Les émotions de base (joie, peur, dégoût, surprise, colère, tristesse) l\'activent systématiquement.'
+    ],
+    lesion: [
+      'Syndrome de Klüver-Bucy : hypersexualité, hyperphagies, perte de la peur, agnosie visuelle (chez le singe).',
+      'Incapacité à reconnaître les expressions de peur sur les visages.',
+      'Chez l\'Homme : aplatie émotionnelle, difficultés à évaluer les situations menaçantes.',
+      'Réduction de la réponse au stress et au danger.',
+      'Si fonctionnement en dehors du contrôle préfrontal : pulsions émotionnelles intenses et incontrôlées.'
+    ]
+  },
+
+  hippocampe: {
+    id: 'Hippocampe (Archéocortex)',
+    nom: 'Hippocampe — Mémoire Déclarative',
+    lobe: 'Système Limbique / Lobe Temporal Médian',
+    lobeColor: 'rgba(139,107,196,0.15)',
+    lobeText: '#8b6bc4',
+    localisation: 'Lobe temporal médian, adjacent à l\'amygdale. Archéocortex (3 couches). Forme de cheval de mer.',
+    role: [
+      'Rôle essentiel dans la mémoire déclarative (épisodique : souvenirs autobiographiques ; sémantique : faits et connaissances).',
+      'Consolidation de la mémoire à long terme : transfert des informations du court terme vers la mémoire durable.',
+      'Navigation spatiale et mémoire spatiale (cellules de lieu).',
+      'Connexion avec le cortex préfrontal, l\'amygdale et le cortex entorhinal.',
+      'Plastique : la neurogenèse adulte a été démontrée dans l\'hippocampe.'
+    ],
+    lesion: [
+      'Amnésie antérograde : incapacité à former de nouveaux souvenirs (cas H.M. célèbre).',
+      'La mémoire implicite (procédurale, habitudes) reste préservée.',
+      'Amnésie rétrograde : perte partielle des souvenirs anciens.',
+      'Désorientation spatiale (difficulté à se repérer dans l\'espace).',
+      'Maladie d\'Alzheimer : l\'hippocampe est l\'une des premières structures atteintes.'
+    ]
+  },
+
+  hypothalamus: {
+    id: 'Hypothalamus (Diencéphale)',
+    nom: 'Hypothalamus — Centre de l\'Homéostasie',
+    lobe: 'Diencéphale (sous le thalamus)',
+    lobeColor: 'rgba(232,160,69,0.15)',
+    lobeText: '#e8a045',
+    localisation: 'Diencéphale, sous le thalamus, au-dessus de l\'hypophyse. Organisé en 3 zones antéro-postérieures et plusieurs noyaux.',
+    role: [
+      'Organe neuro-endocrine majeur : contrôle de l\'hypophyse (complexe hypothalamo-hypophysaire).',
+      'Homéostasie énergétique : régulation de la prise alimentaire via NPY/AgRP (orexigènes) et POMC/αMSH (anorexigènes).',
+      'Équilibre hydrique : production de vasopressine (ADH) et ocytocine par les noyaux supraoptique et paraventriculaire.',
+      'Thermorégulation : noyau antérieur (thermolyse) et postérieur (thermogenèse).',
+      'Rythme circadien : noyau suprachiasmatique (horloge biologique via la lumière et la mélatonine).',
+      'Contrôle de l\'axe reproducteur (GnRH → LH/FSH), thyroïdien (TRH → TSH), corticotrope (CRH → ACTH), de la croissance (GHRH → GH).',
+      'Intégration des émotions via le système limbique.'
+    ],
+    lesion: [
+      'Diabète insipide (lésion du noyau supraoptique) : défaut de vasopressine, urines abondantes et diluées.',
+      'Troubles de l\'alimentation : obésité (lésion VMH) ou anorexie (lésion LH).',
+      'Troubles de la thermorégulation : poïkilothermie (T° corporelle non régulée).',
+      'Troubles endocriniens multiples : insuffisance hypophysaire (pan-hypopituitarisme).',
+      'Troubles du rythme circadien et du sommeil (lésion du noyau suprachiasmatique).',
+      'Troubles de la reproduction (anovulation, aménorrhée).'
+    ]
+  },
+
+  recompense: {
+    id: 'Circuit de la Récompense',
+    nom: 'Circuit de la Récompense — Noyau Accumbens & ATV',
+    lobe: 'Sous-cortical — Striatum Ventral & Mésencéphale',
+    lobeColor: 'rgba(111,66,193,0.15)',
+    lobeText: '#6f42c1',
+    localisation: 'Noyau accumbens (striatum ventral), Aire Tegmentale Ventrale (ATV, mésencéphale). Implique aussi : cortex préfrontal, amygdale, hippocampe, hypothalamus.',
+    role: [
+      'Régulation hédonique (plaisir, récompense, motivation) complémentaire à la régulation homéostatique de l\'hypothalamus.',
+      'Voie mésolimbique (ATV → Noyau accumbens) : médiation du plaisir (Liking) via la dopamine.',
+      'Voie mésocorticale (ATV → Cortex préfrontal) : anticipation et motivation (Wanting) via la dopamine.',
+      'Les opioïdes endogènes (endorphines) médient le plaisir ressenti (points hédoniques dans le noyau accumbens et pallidum ventral).',
+      'Les endocannabinoïdes (2-AG, anandamide) amplifient le plaisir ressenti.',
+      'Comportements motivés : alimentation, reproduction, comportements sociaux.'
+    ],
+    lesion: [
+      'Anhédonie de motivation (Wanting) : production insuffisante de dopamine → incapacité à ressentir la motivation (dépression, schizophrénie).',
+      'Anhédonie de consommation (Liking) : insuffisance en opioïdes endogènes → incapacité à ressentir le plaisir.',
+      'Comportements addictifs : les substances (nicotine, cocaïne, héroïne, alcool) détournent ce circuit → tolérance, dépendance.',
+      'Dépression : forte anhédonie (incapacité à éprouver du plaisir pour les activités antérieurement plaisantes).',
+      'Schizophrénie : dérèglement dopaminergique affectant ce circuit.'
+    ]
+  }
+};
+
+function showArea(id) {
+  const data = AREAS[id];
+  if (!data) return;
+
+  // Highlight active area
+  document.querySelectorAll('.brain-area').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll(`[data-id="${id}"]`).forEach(el => el.classList.add('active'));
+
+  // Header
+  const header = document.getElementById('detail-header');
+  header.innerHTML = `
+    <div class="area-title" style="display:block">
+      <div class="aire-id">${data.id}</div>
+      <h2>${data.nom}</h2>
+      <span class="lobe-badge" style="background:${data.lobeColor}; color:${data.lobeText}; border:1px solid ${data.lobeText}40">${data.lobe}</span>
+    </div>
+  `;
+
+  // Body
+  const body = document.getElementById('detail-body');
+
+  const renderList = (items) => items.map(i => `<li>${i}</li>`).join('');
+
+  body.innerHTML = `
+    <div class="info-block localisation">
+      <h3>Localisation</h3>
+      <p>${data.localisation}</p>
+    </div>
+
+    <div class="info-block role">
+      <h3>Rôle fonctionnel</h3>
+      <ul>${renderList(data.role)}</ul>
+    </div>
+
+    <div class="info-block lesion">
+      <h3>Conséquences d'une lésion</h3>
+      <ul>${renderList(data.lesion)}</ul>
+    </div>
+  `;
+}
+</script>
+</body>
+</html>
